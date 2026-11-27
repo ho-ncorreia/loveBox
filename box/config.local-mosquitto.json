@@ -1,0 +1,26 @@
+{
+  "simulation": false,
+  "mqtt": {
+    "host": "localhost",
+    "port": 1883,
+    "use_tls": false,
+    "username": "",
+    "password": "",
+    "box_id": "notre-lovebox"
+  },
+  "motor": {
+    "pin_forward": 17,
+    "pin_backward": 27,
+    "speed": 0.6
+  },
+  "lid": {
+    "pin": 22,
+    "closed_when_active": true
+  },
+  "display": {
+    "width": 800,
+    "height": 480,
+    "fullscreen": true,
+    "headless": false
+  }
+}

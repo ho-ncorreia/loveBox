@@ -85,6 +85,31 @@ Au premier lancement, renseignez dans ⚙️ : hôte du broker, port WebSocket
 - ✅ l'historique affiche « Ouvert après X » dès que la boîte est ouverte
 - 💚 l'état en ligne / hors-ligne de la box est affiché en direct
 
+## 🧪 Test local avec Mosquitto (sans HiveMQ)
+
+Pour tester sans compte cloud, installez un broker Mosquitto directement sur le
+Raspberry :
+
+```bash
+sudo apt install -y mosquitto mosquitto-clients
+sudo cp box/mosquitto-lovebox.conf /etc/mosquitto/conf.d/lovebox.conf
+sudo systemctl restart mosquitto
+```
+
+- **Box** : utilisez [box/config.local-mosquitto.json](./box/config.local-mosquitto.json)
+  (`cp config.local-mosquitto.json config.json`) — host `localhost`, port 1883,
+  sans TLS ni mot de passe.
+- **Page web** (depuis un PC/téléphone du même réseau local) : dans ⚙️,
+  hôte = **IP du Raspberry**, port **9001**, décochez **TLS (wss)**,
+  utilisateur/mot de passe vides.
+- Vérification rapide en CLI :
+  `mosquitto_sub -t 'lovebox/#' -v` dans un terminal du Pi affiche tout le trafic.
+
+⚠️ Ce mode ne fonctionne que **sur votre réseau local**. Pour envoyer des
+messages depuis l'extérieur (4G, autre maison), repassez sur HiveMQ Cloud :
+remettez simplement hôte/port/TLS/identifiants HiveMQ dans `config.json` et
+dans les réglages de la page web — aucun changement de code.
+
 ## 🖥️ 5. Mode simulation (développement sur PC)
 
 Sans Raspberry : mettez `"simulation": true` dans `config.json`. Le moteur est
