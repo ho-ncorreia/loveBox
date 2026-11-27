@@ -42,17 +42,34 @@ Schéma détaillé : **[cablage-lovebox.svg](./cablage-lovebox.svg)**
 
 | Composant | Broche composant | GPIO (BCM) | Broche physique |
 |---|---|---|---|
-| Driver DRV8833 | AIN1 | GPIO 17 | 11 |
-| Driver DRV8833 | AIN2 | GPIO 27 | 13 |
-| Driver DRV8833 | VM / GND | 5V / GND | 2 / 6 |
-| Moteur N20 | sorties AOUT1/AOUT2 | — | — |
+| Driver L298N | +12V | 5V | 2 |
+| Driver L298N | GND | GND | 6 |
+| Driver L298N | IN1 | GPIO 17 | 11 |
+| Driver L298N | IN2 | GPIO 27 | 13 |
+| Moteur N20 | sorties OUT1/OUT2 | — | — |
 | Capteur reed | fil 1 | GPIO 22 | 15 |
 | Capteur reed | fil 2 | GND | 14 |
 | Écran | DSI / SPI / HDMI | selon modèle | — |
 
+Sur le L298N : laissez les **jumpers ENA et 5V-EN en place**, n'utilisez que le
+canal A (IN1/IN2 → OUT1/OUT2). Mêmes branchements avec un DRV8833
+(AIN1/AIN2 → AOUT1/AOUT2, alimentation VM).
+
 Le reed est câblé en *pull-up interne* : aimant présent (boîte **fermée**)
 = contact fermé = GPIO à la masse. Collez l'aimant dans le couvercle, le reed
-sur le corps de la boîte.
+sur le corps de la boîte. Module reed 3 broches (LM393) : **+ sur 3.3V (Pin 1)**,
+GND sur Pin 14, **DO** sur GPIO 22 (Pin 15) — jamais le + sur 5V.
+
+### Pas de DRV8833 ? Autres pilotages du moteur (`"motor"` dans config.json)
+
+| Matériel | Config | Câblage |
+|---|---|---|
+| Driver 2 fils (DRV8833, L298N, L9110…) | `"mode": "dual"` (défaut) | tableau ci-dessus |
+| Transistor (TIP120/MOSFET) ou relais | `"mode": "single", "pin": 17` | GPIO 17 → résistance 1 kΩ → base/gate ; moteur entre 5V et collecteur/drain ; diode 1N4007 en roue libre sur le moteur ; émetteur/source → GND |
+| Servo à rotation continue (FS90R…) | `"mode": "servo", "pin": 17` | direct : rouge → 5V, marron → GND, orange → GPIO 17 |
+
+⚠️ Ne branchez **jamais** un moteur DC directement sur un GPIO (16 mA max) :
+transistor, driver ou servo obligatoire.
 
 ## 🍓 3. Installer la box
 

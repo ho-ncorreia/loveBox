@@ -11,22 +11,37 @@ from pathlib import Path
 log = logging.getLogger("lovebox.hw")
 
 try:
-    from gpiozero import Motor as _GpioMotor, Button as _GpioButton
+    from gpiozero import (Motor as _GpioMotor, Button as _GpioButton,
+                          PWMOutputDevice as _GpioPwm, Servo as _GpioServo)
     HAS_GPIO = True
 except Exception:  # pas sur un Raspberry Pi
     HAS_GPIO = False
 
 
 class Motor:
+    """Moteur du cœur. Trois modes de pilotage ("mode" dans la config) :
+
+    - "dual"   (défaut) : driver 2 fils type DRV8833/L298N
+                          -> pin_forward (AIN1) + pin_backward (AIN2)
+    - "single" : transistor/MOSFET/relais sur un seul GPIO -> pin
+    - "servo"  : servo à rotation continue branché direct  -> pin
+    """
+
     def __init__(self, cfg: dict, sim: bool):
         self.speed = float(cfg.get("speed", 0.6))
+        self.mode = cfg.get("mode", "dual")
         self.running = False
-        self._motor = None
+        self._dev = None
         if not sim and HAS_GPIO:
-            self._motor = _GpioMotor(
-                forward=cfg.get("pin_forward", 17),
-                backward=cfg.get("pin_backward", 27),
-            )
+            if self.mode == "single":
+                self._dev = _GpioPwm(cfg.get("pin", 17), frequency=100)
+            elif self.mode == "servo":
+                self._dev = _GpioServo(cfg.get("pin", 17))
+            else:
+                self._dev = _GpioMotor(
+                    forward=cfg.get("pin_forward", 17),
+                    backward=cfg.get("pin_backward", 27),
+                )
         else:
             log.info("Moteur en mode simulation")
 
@@ -34,11 +49,17 @@ class Motor:
         if on == self.running:
             return
         self.running = on
-        if self._motor:
-            if on:
-                self._motor.forward(self.speed)
+        if self._dev:
+            if self.mode == "single":
+                self._dev.value = self.speed if on else 0
+            elif self.mode == "servo":
+                # None = plus d'impulsion -> le servo s'arrête vraiment
+                self._dev.value = self.speed if on else None
             else:
-                self._motor.stop()
+                if on:
+                    self._dev.forward(self.speed)
+                else:
+                    self._dev.stop()
         log.info("Moteur %s", "ON  <3 spin" if on else "OFF")
 
     def stop(self):

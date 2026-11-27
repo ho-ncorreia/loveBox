@@ -77,18 +77,19 @@
   <!-- GND pin14 -> reed right -->
   <path d="M374,320 C 500,360 620,440 800,468" fill="none" stroke="#424242" stroke-width="4"/>
 
-  <!-- ============ DRV8833 ============ -->
+  <!-- ============ L298N ============ -->
   <g>
     <rect x="620" y="140" width="190" height="160" rx="10" fill="#e3f2fd" stroke="#1565c0" stroke-width="2.5"/>
-    <text x="715" y="128" text-anchor="middle" font-size="15" font-weight="bold" fill="#1565c0">Driver moteur DRV8833</text>
+    <text x="715" y="128" text-anchor="middle" font-size="15" font-weight="bold" fill="#1565c0">Driver moteur L298N</text>
     <g font-size="12" fill="#333">
-      <circle cx="620" cy="168" r="5" fill="#e53935"/><text x="634" y="172">VM (5V)</text>
+      <circle cx="620" cy="168" r="5" fill="#e53935"/><text x="634" y="172">+12V (reçoit le 5V du Pi)</text>
       <circle cx="620" cy="198" r="5" fill="#212121"/><text x="634" y="202">GND</text>
-      <circle cx="620" cy="228" r="5" fill="#fb8c00"/><text x="634" y="232">AIN1</text>
-      <circle cx="620" cy="258" r="5" fill="#8e24aa"/><text x="634" y="262">AIN2</text>
-      <circle cx="810" cy="190" r="5" fill="#43a047"/><text x="800" y="194" text-anchor="end">AOUT1</text>
-      <circle cx="810" cy="240" r="5" fill="#43a047"/><text x="800" y="244" text-anchor="end">AOUT2</text>
+      <circle cx="620" cy="228" r="5" fill="#fb8c00"/><text x="634" y="232">IN1</text>
+      <circle cx="620" cy="258" r="5" fill="#8e24aa"/><text x="634" y="262">IN2</text>
+      <circle cx="810" cy="190" r="5" fill="#43a047"/><text x="800" y="194" text-anchor="end">OUT1</text>
+      <circle cx="810" cy="240" r="5" fill="#43a047"/><text x="800" y="244" text-anchor="end">OUT2</text>
     </g>
+    <text x="715" y="290" text-anchor="middle" font-size="10" fill="#1565c0">jumpers ENA et 5V-EN laissés en place</text>
   </g>
 
   <!-- motor -->
@@ -137,7 +138,7 @@
       <text x="70" y="774">☐ Raspberry Pi Zero 2 W (+ carte microSD 16 Go)</text>
       <text x="70" y="796">☐ Alimentation 5V 2,5A micro-USB</text>
       <text x="70" y="818">☐ Écran 800×480 (HDMI, DSI ou SPI)</text>
-      <text x="440" y="774">☐ Driver moteur DRV8833 (ou L298N)</text>
+      <text x="440" y="774">☐ Driver moteur L298N (ou DRV8833)</text>
       <text x="440" y="796">☐ Micro-moteur réducté N20 (lent : 30-60 tr/min)</text>
       <text x="440" y="818">☐ Capteur reed (ILS) + petit aimant néodyme</text>
       <text x="810" y="774">☐ Fils Dupont femelle-femelle</text>
