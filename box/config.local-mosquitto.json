@@ -1,4 +1,4 @@
-{
+f{
   "simulation": false,
   "mqtt": {
     "host": "localhost",
