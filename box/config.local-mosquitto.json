@@ -1,5 +1,5 @@
 f{
-  "simulation": false,
+  "simulation": true,
   "mqtt": {
     "host": "localhost",
     "port": 1883,
@@ -15,12 +15,12 @@ f{
   },
   "lid": {
     "pin": 22,
-    "closed_when_active": true
+    "closed_when_active": false
   },
   "display": {
     "width": 800,
     "height": 480,
-    "fullscreen": true,
+    "fullscreen": false,
     "headless": false
   },
   "weather": {
