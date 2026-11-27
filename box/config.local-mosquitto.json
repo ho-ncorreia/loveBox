@@ -22,5 +22,12 @@
     "height": 480,
     "fullscreen": true,
     "headless": false
+  },
+  "weather": {
+    "enabled": true,
+    "city": "Marseille",
+    "latitude": 43.2965,
+    "longitude": 5.3698,
+    "refresh_minutes": 15
   }
 }

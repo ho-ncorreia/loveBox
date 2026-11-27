@@ -4,8 +4,8 @@ En mode headless (tests), définir display.headless=true pour utiliser le
 driver SDL "dummy" ; le rendu est alors sauvegardé dans data/last_screen.png.
 """
 import logging
+import math
 import os
-from datetime import datetime
 from pathlib import Path
 
 log = logging.getLogger("lovebox.display")
@@ -17,18 +17,87 @@ WHITE = (250, 244, 247)
 GREY = (150, 135, 145)
 GREEN = (76, 185, 99)
 RED = (205, 70, 70)
+SUN = (250, 200, 70)
+CLOUD = (190, 190, 205)
+RAIN = (110, 170, 235)
 
 
 def draw_heart(surface, cx, cy, size, color):
+    """Joli cœur lissé (courbe paramétrique classique) avec un léger reflet."""
     import pygame
-    r = max(2, size // 4)
-    pygame.draw.circle(surface, color, (cx - r, cy - r), r)
-    pygame.draw.circle(surface, color, (cx + r, cy - r), r)
-    pygame.draw.polygon(surface, color, [
-        (cx - 2 * r, cy - r),
-        (cx + 2 * r, cy - r),
-        (cx, cy + int(1.8 * r)),
-    ])
+    scale = size / 32.0  # la courbe s'étend sur ~32 unités de large
+    points = []
+    steps = 80
+    for i in range(steps):
+        t = 2 * math.pi * i / steps
+        x = 16 * math.sin(t) ** 3
+        y = (13 * math.cos(t) - 5 * math.cos(2 * t)
+             - 2 * math.cos(3 * t) - math.cos(4 * t))
+        points.append((cx + x * scale, cy - (y + 2.5) * scale))
+    pygame.draw.polygon(surface, color, points)
+    pygame.draw.aalines(surface, color, True, points)
+    # Reflet brillant sur le lobe supérieur gauche
+    hl_w, hl_h = max(3, int(size * 0.18)), max(2, int(size * 0.12))
+    highlight = pygame.Surface((hl_w * 2, hl_h * 2), pygame.SRCALPHA)
+    light = tuple(min(255, c + 90) for c in color)
+    pygame.draw.ellipse(highlight, (*light, 170), (0, 0, hl_w * 2, hl_h * 2))
+    surface.blit(highlight,
+                 (int(cx - size * 0.32), int(cy - size * 0.34)))
+
+
+def draw_weather_icon(surface, cx, cy, size, kind):
+    """Petite icône météo dessinée en vectoriel (soleil, nuage, pluie...)."""
+    import pygame
+    s = size
+
+    def sun(x, y, r):
+        pygame.draw.circle(surface, SUN, (int(x), int(y)), int(r))
+        for i in range(8):
+            a = math.pi * i / 4
+            x1 = x + math.cos(a) * r * 1.3
+            y1 = y + math.sin(a) * r * 1.3
+            x2 = x + math.cos(a) * r * 1.8
+            y2 = y + math.sin(a) * r * 1.8
+            pygame.draw.line(surface, SUN, (x1, y1), (x2, y2), 2)
+
+    def cloud(x, y, sc, color=CLOUD):
+        pygame.draw.circle(surface, color, (int(x - sc * 0.25), int(y)), int(sc * 0.20))
+        pygame.draw.circle(surface, color, (int(x), int(y - sc * 0.12)), int(sc * 0.26))
+        pygame.draw.circle(surface, color, (int(x + sc * 0.25), int(y)), int(sc * 0.18))
+        pygame.draw.rect(surface, color,
+                         (int(x - sc * 0.25), int(y - sc * 0.02),
+                          int(sc * 0.5), int(sc * 0.2)))
+
+    if kind == "sun":
+        sun(cx, cy, s * 0.28)
+    elif kind == "partly":
+        sun(cx - s * 0.18, cy - s * 0.15, s * 0.2)
+        cloud(cx + s * 0.08, cy + s * 0.1, s)
+    elif kind == "cloud":
+        cloud(cx, cy, s)
+    elif kind == "rain":
+        cloud(cx, cy - s * 0.12, s)
+        for dx in (-0.2, 0, 0.2):
+            x = cx + dx * s
+            pygame.draw.line(surface, RAIN, (x, cy + s * 0.18),
+                             (x - s * 0.08, cy + s * 0.38), 2)
+    elif kind == "snow":
+        cloud(cx, cy - s * 0.12, s)
+        for dx in (-0.2, 0, 0.2):
+            pygame.draw.circle(surface, WHITE,
+                               (int(cx + dx * s), int(cy + s * 0.3)), max(2, int(s * 0.05)))
+    elif kind == "storm":
+        cloud(cx, cy - s * 0.15, s)
+        pygame.draw.polygon(surface, SUN, [
+            (cx + s * 0.05, cy + s * 0.02), (cx - s * 0.12, cy + s * 0.22),
+            (cx - s * 0.01, cy + s * 0.22), (cx - s * 0.1, cy + s * 0.45),
+            (cx + s * 0.14, cy + s * 0.18), (cx + s * 0.02, cy + s * 0.18),
+            (cx + s * 0.14, cy + s * 0.02),
+        ])
+    elif kind == "fog":
+        for dy in (-0.15, 0, 0.15):
+            pygame.draw.line(surface, CLOUD, (cx - s * 0.35, cy + dy * s),
+                             (cx + s * 0.35, cy + dy * s), 3)
 
 
 def sanitize_text(text, font):
@@ -127,12 +196,25 @@ class Display:
                 pass
 
     def _render_idle(self, status):
-        draw_heart(self.screen, self.w // 2, int(self.h * 0.38),
-                   int(self.h * 0.45), PINK)
+        draw_heart(self.screen, self.w // 2, int(self.h * 0.33),
+                   int(self.h * 0.42), PINK)
         title = self.font_big.render("LoveBox", True, WHITE)
-        self.screen.blit(title, title.get_rect(center=(self.w // 2, int(self.h * 0.68))))
-        clock = self.font_small.render(datetime.now().strftime("%H:%M"), True, GREY)
-        self.screen.blit(clock, clock.get_rect(center=(self.w // 2, int(self.h * 0.78))))
+        self.screen.blit(title, title.get_rect(center=(self.w // 2, int(self.h * 0.60))))
+        clock = self.font_msg.render(status.get("clock", ""), True, PINK_SOFT)
+        self.screen.blit(clock, clock.get_rect(center=(self.w // 2, int(self.h * 0.72))))
+
+        weather = status.get("weather")
+        if weather:
+            text = f"{weather['city']}   {weather['temp']}°C   {weather['label']}"
+            line = self.font_small.render(text, True, GREY)
+            icon_size = int(self.h * 0.09)
+            total_w = icon_size + 12 + line.get_width()
+            x0 = (self.w - total_w) // 2
+            y = int(self.h * 0.87)
+            draw_weather_icon(self.screen, x0 + icon_size // 2, y,
+                              icon_size, weather["kind"])
+            self.screen.blit(line, (x0 + icon_size + 12,
+                                    y - line.get_height() // 2))
 
     def _render_message(self, msg, image_path):
         pygame = self.pygame

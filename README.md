@@ -38,6 +38,8 @@ tools/    send_message.py : envoi de test en ligne de commande
 
 ## 🔌 2. Câblage (Raspberry Pi Zero 2 W)
 
+Schéma détaillé : **[cablage-lovebox.svg](./cablage-lovebox.svg)**
+
 | Composant | Broche composant | GPIO (BCM) | Broche physique |
 |---|---|---|---|
 | Driver DRV8833 | AIN1 | GPIO 17 | 11 |

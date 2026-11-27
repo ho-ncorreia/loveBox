@@ -26,6 +26,7 @@ from display import Display
 from hardware import LidSensor, Motor
 from mqtt_link import MqttLink
 from store import MessageStore
+from weather import WeatherService
 
 log = logging.getLogger("lovebox")
 
@@ -46,6 +47,7 @@ class LoveBox:
 
         self.inbox_q = queue.Queue()
         self.link = MqttLink(cfg["mqtt"], on_inbox=self.inbox_q.put)
+        self.weather = WeatherService(cfg.get("weather", {}))
 
         self.lid_was_open = self.lid.is_open()
         self.view = ("idle", None)
@@ -72,6 +74,7 @@ class LoveBox:
                 time.sleep(0.05)
         finally:
             self.motor.stop()
+            self.weather.stop()
             self.link.stop()
             self.display.quit()
 
@@ -135,6 +138,8 @@ class LoveBox:
             "online": self.link.connected,
             "unread": self.store.unread_count(),
             "spinning": self.motor.running,
+            "clock": datetime.now().strftime("%H:%M"),
+            "weather": self.weather.summary(),
         }
         if not self.dirty and status == self._last_status:
             return
