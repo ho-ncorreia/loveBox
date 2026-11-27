@@ -1,0 +1,26 @@
+{
+  "simulation": false,
+  "mqtt": {
+    "host": "VOTRE-INSTANCE.s1.eu.hivemq.cloud",
+    "port": 8883,
+    "use_tls": true,
+    "username": "lovebox",
+    "password": "CHANGEZ-MOI",
+    "box_id": "notre-lovebox"
+  },
+  "motor": {
+    "pin_forward": 17,
+    "pin_backward": 27,
+    "speed": 0.6
+  },
+  "lid": {
+    "pin": 22,
+    "closed_when_active": true
+  },
+  "display": {
+    "width": 800,
+    "height": 480,
+    "fullscreen": true,
+    "headless": false
+  }
+}

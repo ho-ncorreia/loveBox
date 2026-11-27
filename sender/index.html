@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#e9457c">
+  <title>LoveBox 💌</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>💘 LoveBox</h1>
+    <div id="boxStatus" class="status offline" title="État de la box">
+      <span class="dot"></span><span id="boxStatusText">déconnecté</span>
+    </div>
+    <button id="settingsBtn" title="Réglages">⚙️</button>
+  </header>
+
+  <!-- ============ Réglages ============ -->
+  <section id="settingsPanel" class="panel hidden">
+    <h2>Réglages du broker MQTT</h2>
+    <label>Hôte du broker
+      <input id="cfgHost" placeholder="xxxx.s1.eu.hivemq.cloud">
+    </label>
+    <div class="row">
+      <label>Port WebSocket
+        <input id="cfgPort" type="number" placeholder="8884">
+      </label>
+      <label>Chemin
+        <input id="cfgPath" placeholder="/mqtt">
+      </label>
+      <label class="checkbox">
+        <input id="cfgTls" type="checkbox" checked> TLS (wss)
+      </label>
+    </div>
+    <div class="row">
+      <label>Utilisateur
+        <input id="cfgUser" autocomplete="username">
+      </label>
+      <label>Mot de passe
+        <input id="cfgPass" type="password" autocomplete="current-password">
+      </label>
+    </div>
+    <div class="row">
+      <label>ID de la box
+        <input id="cfgBox" placeholder="notre-lovebox">
+      </label>
+      <label>Votre prénom
+        <input id="cfgSender" placeholder="Moi">
+      </label>
+    </div>
+    <button id="saveSettings" class="primary">Enregistrer &amp; connecter</button>
+  </section>
+
+  <!-- ============ Composer ============ -->
+  <main>
+    <section class="panel">
+      <textarea id="messageText" rows="4" maxlength="2000"
+                placeholder="Écris ton petit mot d'amour… 💕"></textarea>
+
+      <div class="compose-actions">
+        <label class="file-btn" title="Joindre une photo">
+          📷 <input id="imageInput" type="file" accept="image/*" hidden>
+        </label>
+        <span id="imageInfo" class="muted"></span>
+        <button id="clearImage" class="hidden" title="Retirer la photo">✖</button>
+        <button id="sendBtn" class="primary big">Envoyer 💌</button>
+      </div>
+      <img id="imagePreview" class="hidden" alt="aperçu">
+      <p id="sendStatus" class="muted"></p>
+    </section>
+
+    <!-- ============ Historique ============ -->
+    <section class="panel">
+      <h2>Envois 📬</h2>
+      <ul id="history"></ul>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/mqtt@5/dist/mqtt.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

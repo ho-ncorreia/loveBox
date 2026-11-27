@@ -1,0 +1,15 @@
+[Unit]
+Description=LoveBox
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/loveBox/box
+ExecStart=/home/pi/loveBox/box/.venv/bin/python lovebox.py
+Restart=always
+RestartSec=5
+Environment=SDL_FBDEV=/dev/fb0
+
+[Install]
+WantedBy=multi-user.target

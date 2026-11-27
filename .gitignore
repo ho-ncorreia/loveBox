@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.venv/
+box/config.json
+box/data/
