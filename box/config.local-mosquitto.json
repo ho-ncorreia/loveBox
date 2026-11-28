@@ -11,7 +11,7 @@ f{
   "motor": {
     "pin_forward": 17,
     "pin_backward": 27,
-    "speed": 0.6
+    "speed": 0.3
   },
   "lid": {
     "pin": 22,
