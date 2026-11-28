@@ -19,7 +19,9 @@ import logging
 import queue
 import sys
 import time
+import locale
 from datetime import datetime
+
 from pathlib import Path
 
 from display import Display
@@ -28,6 +30,7 @@ from mqtt_link import MqttLink
 from store import MessageStore
 from weather import WeatherService
 
+locale.setlocale(locale.LC_TIME, "fr_FR.utf8")
 log = logging.getLogger("lovebox")
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -138,6 +141,7 @@ class LoveBox:
             "online": self.link.connected,
             "unread": self.store.unread_count(),
             "spinning": self.motor.running,
+            "dday": datetime.now().strftime("%A %d %b %y"), 
             "clock": datetime.now().strftime("%H:%M"),
             "weather": self.weather.summary(),
         }

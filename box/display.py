@@ -295,8 +295,10 @@ class Display:
                    int(self.h * 0.36), PINK)
         title = self.font_big.render("LoveBox", True, WHITE)
         self.screen.blit(title, title.get_rect(center=(left_cx, int(self.h * 0.56))))
+        dday = self.font_msg.render(status.get("dday", ""), True, PINK_SOFT)
+        self.screen.blit(dday, dday.get_rect(center=(left_cx, int(self.h * 0.70))))
         clock = self.font_msg.render(status.get("clock", ""), True, PINK_SOFT)
-        self.screen.blit(clock, clock.get_rect(center=(left_cx, int(self.h * 0.70))))
+        self.screen.blit(clock, clock.get_rect(center=(left_cx, int(self.h * 0.84))))
 
         # --- Colonne droite : carte du monde jour/nuit
         map_x = int(self.w * 0.52)

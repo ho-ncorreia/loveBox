@@ -1,4 +1,3 @@
-cd ~/loveBox/box
 .venv/bin/python -c "
 from gpiozero import Button
 from time import sleep
