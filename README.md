@@ -148,6 +148,12 @@ python tools/send_message.py --config box/config.json --wait-ack 60 "Coucou !"
 
 ## ⚙️ Fonctionnement interne
 
+L'écran d'accueil affiche : le cœur, l'heure, une **carte du monde jour/nuit en
+temps réel** (terminateur calculé par astronomie, soleil au point subsolaire,
+cœur sur Marseille — fond de carte `box/assets/worldmap.png`), la **météo** et
+l'**éphéméride** (lever/coucher du soleil, durée du jour) via l'API gratuite
+[Open-Meteo](https://open-meteo.com), configurable dans le bloc `"weather"`.
+
 1. Message reçu (QoS 1, session persistante : rien n'est perdu même box
    éteinte) → stocké dans `box/data/messages.json` → **moteur ON**, t₀ mémorisé.
 2. Ouverture du couvercle (reed) → **moteur OFF** → affichage du message ou de

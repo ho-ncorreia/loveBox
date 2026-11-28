@@ -66,7 +66,8 @@ class WeatherService:
     def _fetch(self) -> bool:
         url = ("https://api.open-meteo.com/v1/forecast"
                f"?latitude={self.lat}&longitude={self.lon}"
-               "&current=temperature_2m,weather_code&timezone=auto")
+               "&current=temperature_2m,weather_code"
+               "&daily=sunrise,sunset,daylight_duration&timezone=auto")
         try:
             with urllib.request.urlopen(url, timeout=15) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
@@ -74,10 +75,24 @@ class WeatherService:
             temp = round(float(current["temperature_2m"]))
             code = int(current.get("weather_code", 0))
             label, kind = WMO_CODES.get(code, ("", "cloud"))
+
+            daily = data.get("daily", {})
+            sunrise = sunset = daylight = None
+            try:
+                sunrise = daily["sunrise"][0].split("T")[1][:5]
+                sunset = daily["sunset"][0].split("T")[1][:5]
+                secs = int(daily["daylight_duration"][0])
+                daylight = f"{secs // 3600} h {(secs % 3600) // 60:02d}"
+            except (KeyError, IndexError, ValueError):
+                pass
+
             with self._lock:
                 self._data = {"city": self.city, "temp": temp,
-                              "label": label, "kind": kind}
-            log.info("Météo %s : %s°C, %s", self.city, temp, label)
+                              "label": label, "kind": kind,
+                              "sunrise": sunrise, "sunset": sunset,
+                              "daylight": daylight}
+            log.info("Météo %s : %s°C, %s (lever %s, coucher %s)",
+                     self.city, temp, label, sunrise, sunset)
             return True
         except Exception as exc:
             log.warning("Météo indisponible : %s", exc)

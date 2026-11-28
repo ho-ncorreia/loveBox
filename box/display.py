@@ -6,6 +6,7 @@ driver SDL "dummy" ; le rendu est alors sauvegardé dans data/last_screen.png.
 import logging
 import math
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 
 log = logging.getLogger("lovebox.display")
@@ -20,6 +21,8 @@ RED = (205, 70, 70)
 SUN = (250, 200, 70)
 CLOUD = (190, 190, 205)
 RAIN = (110, 170, 235)
+SEA_DAY = (38, 70, 102)
+LAND_DAY = (82, 130, 92)
 
 
 def draw_heart(surface, cx, cy, size, color):
@@ -139,6 +142,92 @@ def wrap_text(text, font, max_width):
     return lines
 
 
+class WorldMap:
+    """Carte du monde équirectangulaire avec zone jour/nuit en temps réel.
+
+    Le terminateur est calculé par astronomie simple : déclinaison solaire
+    + angle horaire. Le soleil est dessiné au point subsolaire.
+    """
+
+    def __init__(self, pygame_mod, asset_path: Path, width: int,
+                 home_lat=43.2965, home_lon=5.3698):
+        self.pygame = pygame_mod
+        self.w = int(width)
+        self.h = self.w // 2
+        self.home = (home_lat, home_lon)
+        self.base = None
+        try:
+            mask = pygame_mod.image.load(str(asset_path)).convert()
+            px = pygame_mod.PixelArray(mask)
+            px.replace((255, 255, 255), LAND_DAY)
+            px.replace((0, 0, 0), SEA_DAY)
+            del px
+            self.base = pygame_mod.transform.smoothscale(mask, (self.w, self.h))
+        except Exception:
+            log.exception("Fond de carte %s introuvable", asset_path)
+
+    @staticmethod
+    def _sun_position(now_utc):
+        """(déclinaison, longitude subsolaire) en degrés."""
+        day = now_utc.timetuple().tm_yday
+        frac = now_utc.hour + now_utc.minute / 60 + now_utc.second / 3600
+        decl = -23.44 * math.cos(math.radians(360.0 / 365.0 * (day + 10)))
+        sun_lon = (12.0 - frac) * 15.0  # longitude où il est midi solaire
+        return decl, ((sun_lon + 180) % 360) - 180
+
+    def _to_xy(self, lat, lon):
+        return (int((lon + 180) / 360 * self.w),
+                int((90 - lat) / 180 * self.h))
+
+    def render(self, surface, x0, y0):
+        if self.base is None:
+            return
+        pygame = self.pygame
+        surface.blit(self.base, (x0, y0))
+
+        now = datetime.now(timezone.utc)
+        decl, sun_lon = self._sun_position(now)
+        a = math.sin(math.radians(decl))
+
+        night = pygame.Surface((self.w, self.h), pygame.SRCALPHA)
+        shade = (8, 10, 40, 150)
+        for px in range(self.w):
+            lon = -180 + 360 * (px + 0.5) / self.w
+            hour_angle = math.radians(lon - sun_lon)
+            b = math.cos(math.radians(decl)) * math.cos(hour_angle)
+            if abs(a) < 1e-6:
+                if b < 0:
+                    pygame.draw.line(night, shade, (px, 0), (px, self.h))
+                continue
+            lat_t = math.degrees(math.atan(-b / a))
+            y_t = int((90 - lat_t) / 180 * self.h)
+            if a > 0:   # pôle Nord au soleil -> nuit au sud du terminateur
+                pygame.draw.line(night, shade, (px, min(y_t, self.h)), (px, self.h))
+            else:       # nuit au nord du terminateur
+                pygame.draw.line(night, shade, (px, 0), (px, max(y_t, 0)))
+        surface.blit(night, (x0, y0))
+
+        # Soleil au point subsolaire
+        sx, sy = self._to_xy(decl, sun_lon)
+        sun_r = max(4, self.w // 70)
+        pygame.draw.circle(surface, SUN, (x0 + sx, y0 + sy), sun_r)
+        for i in range(8):
+            ang = math.pi * i / 4
+            pygame.draw.line(
+                surface, SUN,
+                (x0 + sx + math.cos(ang) * sun_r * 1.4,
+                 y0 + sy + math.sin(ang) * sun_r * 1.4),
+                (x0 + sx + math.cos(ang) * sun_r * 2.0,
+                 y0 + sy + math.sin(ang) * sun_r * 2.0), 2)
+
+        # Petit cœur sur la maison (Marseille)
+        hx, hy = self._to_xy(*self.home)
+        draw_heart(surface, x0 + hx, y0 + hy, max(8, self.w // 34), PINK)
+
+        pygame.draw.rect(surface, (70, 55, 70),
+                         (x0 - 1, y0 - 1, self.w + 2, self.h + 2), 1)
+
+
 class Display:
     def __init__(self, cfg: dict, sim: bool, data_dir: Path):
         self.sim = sim
@@ -162,6 +251,10 @@ class Display:
         self.font_big = pygame.font.Font(None, max(40, self.h // 8))
         self.font_msg = pygame.font.Font(None, max(32, self.h // 10))
         self.font_small = pygame.font.Font(None, max(20, self.h // 20))
+
+        self.worldmap = WorldMap(
+            pygame, Path(__file__).resolve().parent / "assets" / "worldmap.png",
+            width=int(self.w * 0.44))
 
     # ------------------------------------------------------------------ events
     def poll_events(self):
@@ -196,25 +289,46 @@ class Display:
                 pass
 
     def _render_idle(self, status):
-        draw_heart(self.screen, self.w // 2, int(self.h * 0.33),
-                   int(self.h * 0.42), PINK)
+        # --- Colonne gauche : cœur, titre, horloge
+        left_cx = int(self.w * 0.26)
+        draw_heart(self.screen, left_cx, int(self.h * 0.30),
+                   int(self.h * 0.36), PINK)
         title = self.font_big.render("LoveBox", True, WHITE)
-        self.screen.blit(title, title.get_rect(center=(self.w // 2, int(self.h * 0.60))))
+        self.screen.blit(title, title.get_rect(center=(left_cx, int(self.h * 0.56))))
         clock = self.font_msg.render(status.get("clock", ""), True, PINK_SOFT)
-        self.screen.blit(clock, clock.get_rect(center=(self.w // 2, int(self.h * 0.72))))
+        self.screen.blit(clock, clock.get_rect(center=(left_cx, int(self.h * 0.70))))
 
+        # --- Colonne droite : carte du monde jour/nuit
+        map_x = int(self.w * 0.52)
+        map_y = int(self.h * 0.09)
+        self.worldmap.render(self.screen, map_x, map_y)
+        map_cx = map_x + self.worldmap.w // 2
+        y = map_y + self.worldmap.h + int(self.h * 0.07)
+
+        # --- Météo + éphéméride sous la carte
         weather = status.get("weather")
         if weather:
             text = f"{weather['city']}   {weather['temp']}°C   {weather['label']}"
-            line = self.font_small.render(text, True, GREY)
-            icon_size = int(self.h * 0.09)
+            line = self.font_small.render(text, True, WHITE)
+            icon_size = int(self.h * 0.08)
             total_w = icon_size + 12 + line.get_width()
-            x0 = (self.w - total_w) // 2
-            y = int(self.h * 0.87)
+            x0 = map_cx - total_w // 2
             draw_weather_icon(self.screen, x0 + icon_size // 2, y,
                               icon_size, weather["kind"])
             self.screen.blit(line, (x0 + icon_size + 12,
                                     y - line.get_height() // 2))
+            y += int(self.h * 0.085)
+
+            if weather.get("sunrise") and weather.get("sunset"):
+                eph = (f"Lever {weather['sunrise']}   -   "
+                       f"Coucher {weather['sunset']}")
+                line = self.font_small.render(eph, True, GREY)
+                self.screen.blit(line, line.get_rect(center=(map_cx, y)))
+                y += int(self.h * 0.07)
+            if weather.get("daylight"):
+                line = self.font_small.render(
+                    f"Durée du jour : {weather['daylight']}", True, GREY)
+                self.screen.blit(line, line.get_rect(center=(map_cx, y)))
 
     def _render_message(self, msg, image_path):
         pygame = self.pygame
